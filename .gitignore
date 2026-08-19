@@ -1,0 +1,68 @@
+# ---------------------------------------------------------------------------
+# Running the pusher needs only:
+#     editor.py
+#     DSA301_LEC*.md
+#     requirements.txt   (to install selenium + webdriver-manager)
+#
+# editor.py is standalone -- stdlib plus selenium, and it imports nothing from
+# the generator modules.
+# ---------------------------------------------------------------------------
+
+# Virtual environment -- 91 MB, machine-specific paths. Recreate with:
+#     python -m venv venv
+#     venv\Scripts\python.exe -m pip install -r requirements.txt
+venv/
+.venv/
+env/
+
+# Python bytecode
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# A snapshot of the live HackerRank account before any edits. Useful to keep
+# locally, but it is private account data -- do not publish it.
+backup-all-challenges.json
+
+# Working files from earlier iterations
+.bak/
+data/
+testzips/
+*.zip
+
+# Editor and OS noise
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+desktop.ini
+.DS_Store
+
+
+# ---------------------------------------------------------------------------
+# Content generators -- KEPT LOCALLY, not committed.
+#
+# These three GENERATE the markdown. They are not needed to run editor.py, so
+# the repo stays push-only: clone it and you can push the existing challenges,
+# but you cannot change one.
+#
+# Keep your local copies. They are the only way to fix a problem, because
+# `make_md.py` regenerates and OVERWRITES every DSA301_LEC*.md file, so a
+# hand-edit to the markdown is discarded on the next run. They also hold the
+# 361 hand-worked answers that gate generation -- the check that has already
+# caught two wrong expectations.
+#
+# Consequence to remember: content changes happen on the machine that has
+# these files. Regenerate, then commit the resulting .md files.
+make_md.py
+dp_problems.py
+graph_problems.py
+
+# md2pdf.py rebuilds DSA301-Editor-Guide.pdf from README.md -- same category:
+# needed to change the guide, not to use the tool.
+md2pdf.py
+
+# The PDF itself IS committed, so the guide can be read without installing
+# reportlab. Uncomment to treat it as a build artifact instead:
+# DSA301-Editor-Guide.pdf
+# ---------------------------------------------------------------------------
