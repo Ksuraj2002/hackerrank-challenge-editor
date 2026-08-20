@@ -8,6 +8,9 @@ Two things live here:
 2. **`make_md.py`** — generates those markdown files. It holds a statement and a
    reference solution for each problem, and **computes** the test data by running
    the solution.
+3. **`problem_links.py`** — the URL of the original problem for each challenge.
+   214 of the 230 are LeetCode's or GeeksforGeeks'; `make_md.py` appends a link
+   to each statement. See section 4.
 
 Together they replace 230 challenges' worth of placeholder content with real
 problems and correct test data.
@@ -16,7 +19,9 @@ problems and correct test data.
 
 ## 0. Run it: the whole sequence
 
-Every command runs from this folder.
+Every command runs from this folder. If you want only the commands and the order
+they go in, read `RUNBOOK.md` / `DSA301-Runbook.pdf` instead — it is five pages
+and covers the same sequence, plus a troubleshooting table.
 
 **Step 1 -- install, once.**
 
@@ -46,12 +51,16 @@ written.
 **Step 4 -- push, one file at a time.**
 
 ```
-venv\Scripts\python.exe editor.py DSA301_LEC01-10.md --apply --tests
-venv\Scripts\python.exe editor.py DSA301_LEC11-20.md --apply --tests
-venv\Scripts\python.exe editor.py DSA301_LEC21-30.md --apply --tests
-venv\Scripts\python.exe editor.py DSA301_LEC31-40.md --apply --tests
-venv\Scripts\python.exe editor.py DSA301_LEC41-50.md --apply --tests
+venv\Scripts\python.exe editor.py DSA301_LEC01-10.md --apply --tests --samples 3
+venv\Scripts\python.exe editor.py DSA301_LEC11-20.md --apply --tests --samples 3
+venv\Scripts\python.exe editor.py DSA301_LEC21-30.md --apply --tests --samples 3
+venv\Scripts\python.exe editor.py DSA301_LEC31-40.md --apply --tests --samples 3
+venv\Scripts\python.exe editor.py DSA301_LEC41-50.md --apply --tests --samples 3
 ```
+
+`--samples 3` because these files are generated with `--link-only`, where the
+visible samples are the only statement of the input format. On files generated
+without it, the default of 2 is fine — see section 4.
 
 Order does not matter, and re-running is safe: matching is by title and the edit
 happens in place, so a second run reports `already correct` and does nothing.
@@ -86,11 +95,12 @@ venv\Scripts\python.exe editor.py DSA301_LEC11-20.md --apply --tests --samples 3
 ```
 Show students three sample cases instead of the default two.
 
-### Rebuilding this guide as a PDF
+### Rebuilding the guides as PDFs
 
 ```
 venv\Scripts\python.exe -m pip install reportlab
 venv\Scripts\python.exe md2pdf.py README.md DSA301-Editor-Guide.pdf
+venv\Scripts\python.exe md2pdf.py RUNBOOK.md DSA301-Runbook.pdf
 ```
 
 ---
@@ -203,6 +213,171 @@ mistakes — a mis-transcribed Group Anagrams answer, and a Task Scheduler value
 had computed wrongly by hand. In both cases the code was right and the
 expectation was wrong, which is exactly what the gate is for.
 
+Then it resolves the source link for every problem:
+
+```
+resolving source links...
+  DSA301_LEC11-20.md      30 LeetCode,  8 GeeksforGeeks,  4 own
+  ...
+  total                  163 LeetCode, 51 GeeksforGeeks, 16 own
+```
+
+That is a second gate, and it also writes nothing if it fails — see below.
+
+### Source links
+
+Most of these problems are not ours. An `LC<n>` in the title means LeetCode
+problem *n*; a `(GfG)` suffix means a GeeksforGeeks problem. `make_md.py`
+appends the original's URL to the end of each statement:
+
+```
+Original problem: [LeetCode 94 - Binary Tree Inorder Traversal](https://leetcode.com/problems/binary-tree-inorder-traversal/).
+Same problem, but solve it to the input and output format below -- this
+challenge reads standard input and prints to standard output rather than
+filling in a function.
+```
+
+The second sentence matters. LeetCode and GeeksforGeeks hand you a function
+signature; this grader reads stdin. Without that line a student who follows the
+link writes a `Solution` class and scores zero on every case.
+
+Suppress the links entirely with:
+
+```
+venv\Scripts\python.exe make_md.py --no-links
+```
+
+which reproduces the markdown byte-for-byte as it was before links existed.
+
+### The three modes
+
+| mode | statement | input / output format, constraints | problems affected |
+|---|---|---|---|
+| *(default)* | full write-up **+** link | full | all 230 |
+| `--no-links` | full write-up | full | all 230 |
+| `--link-only` | **just the link** | one-line placeholder | the 214 with a source |
+
+`--link-only` turns a challenge into a pointer. The statement becomes one line:
+
+```
+Solve this problem here: [LeetCode 200 - Number of Islands](https://leetcode.com/problems/number-of-islands/)
+```
+
+The student reads the problem at the source. It drops about 2,300 lines of prose
+across the five files.
+
+**The other three boxes cannot be left empty.** That was the first design, and
+HackerRank rejected it. The edit form validates and saves the four statement
+fields **as a unit**, so three blank boxes refuse the entire submission — the
+read-back showed even `problem_statement` unchanged, though it had text:
+
+```
+id=592083   Classwork: LC200 Number of Islands
+   differs: problem_statement, input_format, constraints, output_format
+   FAILED verification: problem_statement, input_format, constraints, output_format
+```
+
+Measured, not assumed, and the reason `editor.py` verifies by read-back rather
+than trusting the save: "is the box non-empty" would have *passed* here, because
+the old text was still sitting in the field.
+
+So the three boxes get the shortest honest line instead, from `LINK_ONLY_INP` and
+friends in `problem_links.py`. The same challenge, same command, after that change:
+
+```
+id=592083   Classwork: LC200 Number of Islands
+   differs: problem_statement, input_format, constraints, output_format
+   saved and verified
+   test cases replaced: 8
+   samples: 2 marked as sample
+```
+
+Both halves of that experiment are on the record because together they pin the
+cause to the blank fields and nothing else — same challenge, same flags, one
+variable changed.
+
+```
+Input Format    Standard input, in the form shown by the sample cases below.
+Output Format   Standard output, in the form shown by the sample cases below.
+Constraints     As stated in the linked problem.
+```
+
+Set any of those to `""` if you want to retry the empty-field experiment.
+
+`LC200` (challenge 592083) is the one challenge live in link-only form; it is the
+worked example if you want to see what a student sees before pushing the rest.
+
+The 16 problems written for this curriculum are untouched by the flag — there is
+nowhere to send a student for *Reverse a singly linked list iteratively*, so they
+keep their full write-up in every mode. `link_only_for()` returns `""` for them
+and `emit()` falls through to the normal path.
+
+**What `--link-only` does not remove: the sample cases.** They are still emitted
+and still uploaded by `--tests`, and that is what keeps these challenges
+solvable. LeetCode hands out a function signature; this grader reads stdin. With
+the input format field empty, the two visible samples become the *only* statement
+of the I/O contract — a student infers "first line `4 5`, then the grid" from the
+example rather than from prose. So in link-only mode `--samples` is no longer
+cosmetic. Consider raising it:
+
+```
+venv\Scripts\python.exe editor.py DSA301_LEC41-50.md --apply --tests --samples 3
+```
+
+If the intent is instead that students solve on LeetCode and never submit here,
+the test data does not matter and you can push with `--apply` alone.
+
+**The links are a checked-in table, not a guess.** `problem_links.py` holds two:
+
+| table | keyed by | source |
+|---|---|---|
+| `LEETCODE` | problem number | LeetCode's own list, `leetcode.com/api/problems/all/` |
+| `GFG` | our full title | GeeksforGeeks' practice search API |
+
+Neither is fetched at generation time, so `make_md.py` still runs offline and a
+link cannot silently change under you. To re-check them against the live sites:
+
+```
+venv\Scripts\python.exe problem_links.py --verify
+```
+
+That is the only thing in this repo that touches the network, and it is a mode
+you run on purpose. It confirmed all 214 links on 2026-08-20. The two sites need
+different checks: LeetCode publishes its whole problem list as JSON, so one
+request confirms every number, slug, title and premium flag at once.
+GeeksforGeeks practice pages are a single-page app that answers **HTTP 200 for
+any slug, real or not** — a status code proves nothing there, so the check reads
+the server-rendered `<title>` instead and compares it to the recorded name. Their
+*articles* do return a real 404, so for the three article links the status code
+is enough.
+
+Both had to be tables because **neither slug can be derived from our titles**:
+
+- Our LeetCode titles are sometimes shortened. `LC105 Construct Binary Tree from
+  Preorder and Inorder` is really *… and Inorder **Traversal***, and
+  `LC1584 Min Cost to Connect All Points (MST)` carries a parenthetical that is
+  not part of the name. Slugifying our titles gives a 404 for **7 of the 163**:
+  `LC105`, `LC106`, `LC235`, `LC255`, `LC889`, `LC1008`, `LC1584`.
+- GeeksforGeeks practice slugs carry arbitrary numeric suffixes —
+  `minimum-platforms-1587115620`, `rod-cutting0840`, `cutted-segments1642`.
+  There is no rule to generate those.
+
+Three GeeksforGeeks entries point at an article rather than a practice problem,
+because no practice equivalent exists: *0/1 BFS*, *Minimum subset-sum
+difference*, *Rearrange characters*. Five LeetCode problems are premium-only
+(`LC161`, `LC255`, `LC269`, `LC285`, `LC333`); their labels say so, so a student
+who hits the paywall knows why.
+
+`link_for()` **raises** on a title that names a source with no entry. A new
+`LC999` problem is a missing mapping, not a problem without a source, so
+generation aborts rather than quietly emitting a statement with no link — the
+same policy as the sanity gate, and it is what catches a mistyped problem
+number.
+
+The 16 problems with no link are the ones actually written for this curriculum:
+*Reverse a singly linked list iteratively*, *Compute factorial and nCr
+recursively*, and so on.
+
 ### Adding or changing a problem
 
 Each problem is a dict in `make_md.py`, `dp_problems.py` (LEC 31-40) or
@@ -250,14 +425,14 @@ Removing it would collapse them into duplicates.
 
 ## 5. What the files contain
 
-| file | problems | test cases | hand-worked checks |
-|---|---|---|---|
-| DSA301_LEC01-10.md | 35 | 280 | 54 |
-| DSA301_LEC11-20.md | 42 | 387 | 60 |
-| DSA301_LEC21-30.md | 48 | 406 | 64 |
-| DSA301_LEC31-40.md | 54 | 432 | 98 |
-| DSA301_LEC41-50.md | 51 | 402 | 85 |
-| **total** | **230** | **1,907** | **361** |
+| file | problems | test cases | hand-worked checks | LC | GfG | ours |
+|---|---|---|---|---|---|---|
+| DSA301_LEC01-10.md | 35 | 280 | 54 | 19 | 4 | 12 |
+| DSA301_LEC11-20.md | 42 | 387 | 60 | 30 | 8 | 4 |
+| DSA301_LEC21-30.md | 48 | 406 | 64 | 32 | 16 | 0 |
+| DSA301_LEC31-40.md | 54 | 432 | 98 | 40 | 14 | 0 |
+| DSA301_LEC41-50.md | 51 | 402 | 85 | 42 | 9 | 0 |
+| **total** | **230** | **1,907** | **361** | **163** | **51** | **16** |
 
 Source of truth is `DSA_101_Curriculum.xlsx`, sheet `DSA_301`, columns
 **Classwork** and **Homework** only. That sheet defines 300 assignment slots
@@ -377,6 +552,7 @@ editor.py                    pushes markdown to HackerRank
 make_md.py                   generates the markdown; LEC 01-10 and 11-30 problems
 dp_problems.py               LEC 31-40 problems (dynamic programming)
 graph_problems.py            LEC 41-50 problems (graphs, backtracking, two pointers)
+problem_links.py             LeetCode and GeeksforGeeks URL per challenge
 DSA301_LEC01-10.md           generated -- 35 problems
 DSA301_LEC11-20.md           generated -- 42 problems
 DSA301_LEC21-30.md           generated -- 48 problems
@@ -386,6 +562,9 @@ requirements.txt             three packages
 solutions/LC94_inorder.cpp   worked example of a student solution
 backup-all-challenges.json   snapshot of all 302 challenges before any edits
 README.md                    this guide
+RUNBOOK.md                   the commands only, in order
+DSA301-Runbook.pdf           generated from RUNBOOK.md
+DSA301-Editor-Guide.pdf      generated from README.md
 ```
 
 ### If you share this
